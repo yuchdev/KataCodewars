@@ -17,25 +17,22 @@ KataCodewars/
 │   └── python.py.tmpl
 ├── cpp/
 │   ├── kyu8/
-│   │   ├── even_or_odd.cpp
-│   │   └── sum_of_positive.cpp
+│   │   └── *.cpp
 │   └── kyu7/
-│       └── descending_order.cpp
+│       └── *.cpp
 ├── java/
 │   ├── pom.xml
 │   └── src/main/java/katas/
 │       ├── kyu8/
-│       │   ├── EvenOrOdd.java
-│       │   └── SumOfPositive.java
+│       │   └── *.java
 │       └── kyu7/
-│           └── DescendingOrder.java
+│           └── *.java
 └── python/
     ├── pyproject.toml
     ├── kyu8/
-    │   ├── even_or_odd.py
-    │   └── sum_of_positive.py
+    │   └── *.py
     └── kyu7/
-        └── descending_order.py
+        └── *.py
 ```
 
 Add directories as needed for kyu levels 8 through 1.

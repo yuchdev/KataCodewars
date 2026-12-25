@@ -1,12 +1,14 @@
-"""Run an independent kata, list exercises, or test all exercises."""
+"""Create and run independent katas, list exercises, or test all exercises."""
 import argparse
 import re
 import subprocess
 import sys
 from pathlib import Path
+from string import Template
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / ".build" / "cpp"
+TEMPLATES = ROOT / "templates"
 LANGUAGES = {
     "cpp": (ROOT / "cpp", ".cpp"),
     "java": (ROOT / "java" / "src" / "main" / "java" / "katas", ".java"),
@@ -38,6 +40,40 @@ def resolve(language: str, kata: str) -> tuple[str, Path]:
     return kata, exercises[kata]
 
 
+def create_kata(language: str, kata: str) -> Path:
+    directory, suffix = LANGUAGES[language]
+    kata = kata.removesuffix(suffix)
+    level, separator, name = kata.partition("/")
+    if not separator or not re.fullmatch(r"kyu[1-8]", level):
+        raise ValueError("Use a kata ID such as kyu8/even_or_odd (kyu1 through kyu8).")
+
+    if language == "java":
+        if re.fullmatch(r"[a-z][a-z0-9_]*", name):
+            name = "".join(part.capitalize() for part in name.split("_"))
+        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", name):
+            raise ValueError("Java kata names must be PascalCase or snake_case.")
+    elif not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+        raise ValueError("C++ and Python kata names must be snake_case.")
+
+    path = directory / level / f"{name}{suffix}"
+    if not path.resolve().is_relative_to(ROOT):
+        raise ValueError("The kata path must be inside the repository.")
+
+    template_path = TEMPLATES / f"{language}{suffix}.tmpl"
+    template = Template(template_path.read_text(encoding="utf-8"))
+    content = template.substitute(level=level, class_name=name)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        # Exclusive creation protects existing solutions, even during concurrent runs.
+        with path.open("x", encoding="utf-8", newline="\n") as file:
+            file.write(content)
+    except FileExistsError as error:
+        raise ValueError(f"Kata already exists: {path.relative_to(ROOT).as_posix()}") from error
+
+    return path
+
+
 def configure_cpp() -> None:
     execute(
         "cmake", "-S", str(ROOT), "-B", str(BUILD),
@@ -61,12 +97,19 @@ def main() -> int:
     for language in LANGUAGES:
         command = commands.add_parser(language, help=f"Run a {language} kata")
         command.add_argument("kata", help="Path without extension, e.g. kyu8/even_or_odd")
+    new_command = commands.add_parser("new", help="Create a minimal kata from a template")
+    new_command.add_argument("language", choices=list(LANGUAGES))
+    new_command.add_argument("kata", help="Path, e.g. kyu6/two_sum (extension optional)")
     for action in ("list", "test-all"):
         command = commands.add_parser(action, help=f"{action} exercises in one language or all")
         command.add_argument("language", nargs="?", choices=list(LANGUAGES))
     args = parser.parse_args()
 
     try:
+        if args.command == "new":
+            path = create_kata(args.language, args.kata)
+            print(f"Created {path.relative_to(ROOT).as_posix()}")
+            return 0
         if args.command in LANGUAGES:
             kata, path = resolve(args.command, args.kata)
             if args.command == "cpp":

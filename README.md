@@ -11,6 +11,10 @@ implementations and local test code are independent.
 KataCodewars/
 ├── CMakeLists.txt
 ├── run_kata.py
+├── templates/
+│   ├── cpp.cpp.tmpl
+│   ├── java.java.tmpl
+│   └── python.py.tmpl
 ├── cpp/
 │   ├── kyu8/
 │   │   ├── even_or_odd.cpp
@@ -100,6 +104,25 @@ When using a multi-configuration CMake generator, add `--config Debug`
 to the build commands.
 
 ## Adding a kata
+
+Generate an empty, runnable kata with the launcher:
+
+```sh
+python3 run_kata.py new cpp kyu6/two_sum
+python3 run_kata.py new java kyu6/TwoSum
+python3 run_kata.py new python kyu6/two_sum
+```
+
+This creates the appropriate source directory if needed. You can optionally
+include the language-specific file extension, and Java also accepts snake_case
+(e.g. `kyu6/two_sum`) and converts it to PascalCase. Existing files are never
+overwritten. The Java class name and package are derived from the kata ID.
+
+The templates in `templates/` contain only the entry point; customize them to
+change future scaffolds. Add your solution and self-tests before relying on
+`test-all` (an empty scaffold is runnable, but does not yet test a solution).
+
+For manual creation:
 
 1. Choose its difficulty and create the relevant `kyu1`–`kyu8` directory.
 2. Use `snake_case.cpp` or `snake_case.py` for C++/Python, and

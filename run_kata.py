@@ -1,6 +1,7 @@
 """Create and run independent katas, list exercises, or test all exercises."""
 import argparse
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,9 +10,10 @@ from string import Template
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / ".build" / "cpp"
 TEMPLATES = ROOT / "templates"
+JAVA_LIBS = ROOT / "build" / "libs"
 LANGUAGES = {
     "cpp": (ROOT / "cpp", ".cpp"),
-    "java": (ROOT / "java" / "src" / "main" / "java" / "katas", ".java"),
+    "java": (ROOT / "java" / "net" / "atatat" / "java" / "katas", ".java"),
     "python": (ROOT / "python", ".py"),
 }
 
@@ -81,12 +83,45 @@ def configure_cpp() -> None:
     )
 
 
-def run(language: str, kata: str, path: Path) -> None:
+def build_java() -> Path:
+    gradle = shutil.which("gradle")
+    if gradle is None:
+        raise FileNotFoundError("Gradle is not on PATH. Install Gradle to run Java katas.")
+    execute(gradle, "jar")
+
+    # The application plugin builds a single JAR containing all kata classes.
+    # Do not silently select a stale JAR after a project version change.
+    jars = sorted(
+        path for path in JAVA_LIBS.glob("kata-codewars-*.jar")
+        if path.is_file() and not path.name.endswith(("-sources.jar", "-javadoc.jar"))
+    )
+    if len(jars) != 1:
+        raise ValueError(
+            f"Expected one kata-codewars JAR in {JAVA_LIBS}, found {len(jars)}. "
+            "Try 'gradle clean jar'."
+        )
+    return jars[0]
+
+
+def java_main_class(path: Path) -> str:
+    # Java's declared package, not the physical source directory, determines
+    # the fully qualified class name stored in the JAR.
+    source = path.read_text(encoding="utf-8")
+    package = re.search(
+        r"(?m)^[ \t]*package\s+([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*;",
+        source,
+    )
+    return f"{package.group(1)}.{path.stem}" if package else path.stem
+
+
+def run(language: str, kata: str, path: Path, java_jar: Path | None = None) -> None:
     if language == "cpp":
         target = kata.replace("/", "_")
         execute("cmake", "--build", str(BUILD), "--config", "Debug", "--target", f"run_{target}")
     elif language == "java":
-        execute("java", "-ea", str(path))
+        if java_jar is None:
+            java_jar = build_java()
+        execute("java", "-ea", "-cp", str(java_jar), java_main_class(path))
     else:
         execute(sys.executable, str(path))
 
@@ -131,10 +166,17 @@ def main() -> int:
                     except (OSError, subprocess.CalledProcessError) as error:
                         failures.append(f"cpp configuration: {error}")
                         continue
+                java_jar = None
+                if language == "java" and exercises:
+                    try:
+                        java_jar = build_java()
+                    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                        failures.append(f"java build: {error}")
+                        continue
                 for kata, path in exercises.items():
                     print(f"Running {language}/{kata}", flush=True)
                     try:
-                        run(language, kata, path)
+                        run(language, kata, path, java_jar)
                         passed += 1
                     except (OSError, subprocess.CalledProcessError) as error:
                         failures.append(f"{language}/{kata}: {error}")

@@ -10,6 +10,8 @@ implementations and local test code are independent.
 ```text
 KataCodewars/
 ├── CMakeLists.txt
+├── build.gradle
+├── settings.gradle
 ├── run_kata.py
 ├── templates/
 │   ├── cpp.cpp.tmpl
@@ -21,8 +23,7 @@ KataCodewars/
 │   └── kyu7/
 │       └── *.cpp
 ├── java/
-│   ├── pom.xml
-│   └── src/main/java/katas/
+│   └── net/atatat/java/katas/
 │       ├── kyu8/
 │       │   └── *.java
 │       └── kyu7/
@@ -41,8 +42,9 @@ Add directories as needed for kyu levels 8 through 1.
 
 - Python 3.10+ for the universal launcher and Python exercises.
 - CMake 3.20+ and a C++23-capable compiler/toolchain for C++.
-- JDK 11+ (on PATH) for Java source-file mode; Maven is optional for building
-  all Java sources and importing the module into IntelliJ IDEA.
+- A JDK compatible with your installed Gradle version, and both `gradle` and
+  `java` on PATH (configure `JAVA_HOME` if needed). The launcher uses the local
+  Gradle installation, not the Gradle wrapper.
 
 No third-party language libraries are needed. On Windows, replace `python3`
 with `py -3` if necessary.
@@ -61,7 +63,12 @@ The launcher also accepts Java kata IDs in snake_case, e.g.
 `python3 run_kata.py java kyu8/even_or_odd`.
 
 The C++ command configures CMake into `.build/cpp`, compiles the chosen target
-and runs it. Java launches the source directly; Python runs the file directly.
+and runs it. For Java, the launcher runs `gradle jar` at the repository root,
+selects the project JAR in `build/libs/`, then executes the selected class with
+`java -ea -cp`. The JAR contains every compiled Java kata; it does not need a
+`Main-Class` manifest. The class name is derived from the source file's declared
+package and filename, not its directory path. `test-all java` builds the JAR
+once and runs every Java exercise against it. Python runs its file directly.
 A failing test returns a nonzero exit status, even with optimizations enabled.
 
 More commands:
@@ -78,10 +85,10 @@ python3 run_kata.py test-all
 - **CLion:** Open the repository root as a CMake project. Each C++ kata has an
   executable target (e.g. `kyu8_even_or_odd`) that can be run or debugged
   independently. CMake discovers new kata files automatically on reconfigure.
-- **IntelliJ IDEA:** Open or import `java/pom.xml` as a Maven project, select
-  JDK 11 or later, then run/debug the `main` method in any Java exercise.
-  To use the universal launcher, make sure the IDE terminal's working
-  directory is the repository root (navigate to the parent if necessary).
+- **IntelliJ IDEA:** Open the repository root as a Gradle project using
+  `build.gradle`. Select your installed Gradle distribution and a compatible
+  JDK, then run/debug the `main` method in any Java exercise or use the
+  universal launcher from the repository root.
 - **Python:** Run the file directly using PyCharm or an IDEA Python plugin,
   or use the launcher in either IDE's terminal.
 
@@ -93,12 +100,18 @@ cmake --build .build/cpp --target run_kyu8_even_or_odd
 cmake --build .build/cpp
 ctest --test-dir .build/cpp -C Debug --output-on-failure
 
-java -ea java/src/main/java/katas/kyu8/EvenOrOdd.java
+gradle jar
+java -ea -cp build/libs/kata-codewars-0.1.0.jar katas.kyu8.EvenOrOdd
+
 python3 python/kyu8/even_or_odd.py
 ```
 
 When using a multi-configuration CMake generator, add `--config Debug`
-to the build commands.
+to the CMake build commands.
+
+The native Java command uses the current Gradle project name and version.
+If you change the version and leave multiple JARs in `build/libs/`, run
+`gradle clean jar` to remove obsolete artifacts before using the launcher.
 
 ## Adding a kata
 
@@ -113,7 +126,8 @@ python3 run_kata.py new python kyu6/two_sum
 This creates the appropriate source directory if needed. You can optionally
 include the language-specific file extension, and Java also accepts snake_case
 (e.g. `kyu6/two_sum`) and converts it to PascalCase. Existing files are never
-overwritten. The Java class name and package are derived from the kata ID.
+overwritten. The Java class name and package are derived from the kata ID,
+and the file is created under `java/net/atatat/java/katas/`.
 
 The templates in `templates/` contain only the entry point; customize them to
 change future scaffolds. Add your solution and self-tests before relying on
@@ -123,7 +137,8 @@ For manual creation:
 
 1. Choose its difficulty and create the relevant `kyu1`–`kyu8` directory.
 2. Use `snake_case.cpp` or `snake_case.py` for C++/Python, and
-   `PascalCase.java` for Java (with the matching `katas.kyuN` package).
+   `PascalCase.java` for Java in `java/net/atatat/java/katas/kyuN/`, retaining
+   the current `katas.kyuN` package declaration.
 3. Include the title, difficulty and original Codewars URL as a comment,
    then the solution and self-tests in the same file.
 4. Add a `main()` (C++), `public static void main(String[] args)` (Java)

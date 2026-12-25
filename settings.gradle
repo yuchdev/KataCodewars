@@ -1,0 +1,2 @@
+// Smallest possible Gradle build definition
+rootProject.name = 'kata-codewars'

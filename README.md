@@ -23,7 +23,7 @@ KataCodewars/
 │   └── kyu7/
 │       └── *.cpp
 ├── java/
-│   └── net/atatat/java/katas/
+│   └── net/atatat/katas/
 │       ├── kyu8/
 │       │   └── *.java
 │       └── kyu7/
@@ -127,7 +127,7 @@ This creates the appropriate source directory if needed. You can optionally
 include the language-specific file extension, and Java also accepts snake_case
 (e.g. `kyu6/two_sum`) and converts it to PascalCase. Existing files are never
 overwritten. The Java class name and package are derived from the kata ID,
-and the file is created under `java/net/atatat/java/katas/`.
+and the file is created under `java/net/atatat/katas/`.
 
 The templates in `templates/` contain only the entry point; customize them to
 change future scaffolds. Add your solution and self-tests before relying on
@@ -137,7 +137,7 @@ For manual creation:
 
 1. Choose its difficulty and create the relevant `kyu1`–`kyu8` directory.
 2. Use `snake_case.cpp` or `snake_case.py` for C++/Python, and
-   `PascalCase.java` for Java in `java/net/atatat/java/katas/kyuN/`, retaining
+   `PascalCase.java` for Java in `java/net/atatat/katas/kyuN/`, retaining
    the current `katas.kyuN` package declaration.
 3. Include the title, difficulty and original Codewars URL as a comment,
    then the solution and self-tests in the same file.

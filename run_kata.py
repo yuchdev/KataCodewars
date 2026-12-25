@@ -13,7 +13,7 @@ TEMPLATES = ROOT / "templates"
 JAVA_LIBS = ROOT / "build" / "libs"
 LANGUAGES = {
     "cpp": (ROOT / "cpp", ".cpp"),
-    "java": (ROOT / "java" / "net" / "atatat" / "java" / "katas", ".java"),
+    "java": (ROOT / "java" / "net" / "atatat" / "katas", ".java"),
     "python": (ROOT / "python", ".py"),
 }
 

@@ -12,24 +12,19 @@ repositories {
     mavenCentral()
 }
 
-// IMPORTANT PART:
-// Tell Gradle: "My Java sources live directly under the project root,
-// but only under net/** (so Gradle doesn't try to compile random files)."
+// The source root matches the existing katas.kyuN package declarations.
 sourceSets {
     main {
         java {
-            // Treat the project root as a source root
-            setSrcDirs(['.'])
-
-            // Only compile Java under your package tree
-            include 'java/net/**'
+            setSrcDirs(['java/net/atatat'])
+            include 'katas/**'
         }
     }
 }
 
 application {
     // Default main class (used when -PmainClass is not provided)
-    def defaultMain = 'java.net.atatat.java.katas.kyu8'
+    def defaultMain = 'katas.kyu8.EvenOrOdd'
 
     // CLI override:
     def cliMain = project.findProperty('mainClass')
